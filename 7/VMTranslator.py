@@ -1,20 +1,9 @@
 '''
-N2T Project 7 Virtual Machine 1, VM Translater
+N2T VM Translator, Project 7, Parser
 stough F26
 
-The VM Translator takes .vm already compiled to the 
-virtual machine spec, and translates those codes 
-(push/pop different segments, compute stack ops) into
-the associated Hack assembly mnemonics (@var, AM=M-1,...). 
-(Proj 6 Assembler was the one traslates that to binary 
-that runs on the Hack architecture.)
-
-So here the script's job is to mindlessly use the Parser
-and CodeWriter to perform the translation.
-
-This version does not have to account for function, call,
-return, if, goto, label. That's a lot of action that 
-we can worry about in Ch. 8 :-{
+Parser class and the CommandType constants
+follow the API specified in N2T Ch 7.
 '''
 
 
@@ -25,18 +14,33 @@ import sys
 
 
 def vm_translate(inputfile):
+    # Output goes next to the input
     outputfile = inputfile.replace('.vm', '.asm')
     parser = Parser(inputfile=inputfile)
     coder = CodeWriter(outputfile)
 
+    # Main loop: handle one VM command per iteration.
     while (parser.hasMoreLines()):
-        parser.advance()
+        parser.advance()                      # load the next command
 
-        ### DO STUFF?
+        ctype = parser.commandType()
+        # Put the original VM line into the .asm as a comment, so you can
+        # see which assembly belongs to which command.
+        coder.writeComment(parser.curLine())
 
-    coder.close()
+        if ctype == CommandType.C_ARITMETIC:
+            # arg1 is the op name, e.g. 'add'
+            coder.writeArithmetic(parser.arg1())
+        elif ctype in (CommandType.C_PUSH, CommandType.C_POP):
+            # arg1 = segment, arg2 = index
+            coder.writePushPop(ctype, parser.arg1(), parser.arg2())
+        else:
+            # labels/functions/etc. are not part of this project
+            print(f'VMTranslator: skipping unsupported command {parser.curLine()}')
+
+    coder.close()   # append the infinite end loop
     coder.writeComment('VMTranslator: finished translation.')
 
 
 if __name__ == '__main__':
-    vm_translate(sys.argv[1])
+    vm_translate(sys.argv[1])   # first command-line argument is the .vm path
